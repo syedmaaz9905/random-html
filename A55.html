@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>PayPal • Bitcoin | Secure Transaction</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts: Inter clean -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* subtle, but doesn't block fullscreen click */
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f0f4f9;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            cursor: pointer; /* subtle hint that click enables fullscreen, but no text */
+        }
+
+        /* main app container */
+        .app-container {
+            width: 100%;
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        /* shared card style – pure white */
+        .page-card {
+            background: #ffffff;
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.02);
+            padding: 2rem 1.8rem;
+            transition: opacity 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1), transform 0.3s ease;
+            border: 1px solid #eef2f8;
+        }
+
+        /* Layer 1: PayPal processing */
+        #processing-layer {
+            display: block;
+        }
+
+        /* Layer 2: Bitcoin invoice */
+        #invoice-layer {
+            display: none;
+            border-top: 5px solid #0070ba;
+        }
+
+        /* PayPal branding */
+        .paypal-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .paypal-logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #0070ba;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: #fafcff;
+            padding: 0.4rem 1.5rem;
+            border-radius: 60px;
+            box-shadow: 0 2px 6px rgba(0, 112, 186, 0.08);
+        }
+        .paypal-logo i {
+            font-size: 2rem;
+            color: #0070ba;
+        }
+        .paypal-sub {
+            font-size: 0.8rem;
+            color: #5c6f87;
+            margin-top: 8px;
+        }
+
+        /* bank linking animation */
+        .bank-link-animation {
+            background: #f8fafd;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            margin: 1.5rem 0;
+            text-align: center;
+            border: 1px solid #e6edf4;
+        }
+        .bank-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .bank-icon {
+            background: white;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .link-arrow {
+            font-size: 1.4rem;
+            color: #0070ba;
+            animation: pulseX 1.4s infinite;
+        }
+        @keyframes pulseX {
+            0% { transform: translateX(0); opacity: 0.5; }
+            50% { transform: translateX(5px); opacity: 1; }
+            100% { transform: translateX(0); opacity: 0.5; }
+        }
+        .status-badge {
+            background: #eef2ff;
+            color: #0070ba;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: inline-block;
+            margin: 0.8rem 0;
+        }
+        .paypal-loader {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 1.5rem 0;
+        }
+        .dot-loader {
+            width: 10px;
+            height: 10px;
+            background: #0070ba;
+            border-radius: 50%;
+            animation: pulseScale 1.2s infinite ease-in-out;
+        }
+        .dot-loader:nth-child(2) { animation-delay: 0.2s; background: #009cde; }
+        .dot-loader:nth-child(3) { animation-delay: 0.4s; background: #003087; }
+        @keyframes pulseScale {
+            0%, 100% { transform: scale(0.6); opacity: 0.4; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+        .datetime-panel {
+            background: #f9fbfe;
+            border-radius: 1.2rem;
+            padding: 0.8rem;
+            text-align: center;
+            margin: 1rem 0;
+            border: 1px solid #eef2f8;
+        }
+        .date-time {
+            font-size: 1.1rem;
+            font-weight: 600;
+            font-family: monospace;
+            color: #1a344d;
+        }
+        .small-label {
+            font-size: 0.7rem;
+            color: #6c7e97;
+        }
+
+        /* support footer (common) */
+        .support-footer {
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eef2f8;
+            text-align: center;
+        }
+        .support-head {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #2c6e9e;
+        }
+        .big-phone {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #0f3b5c, #0070ba);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-top: 6px;
+        }
+
+        /* invoice styling (white & blue) */
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #eef2ff;
+            padding-bottom: 1rem;
+            margin-bottom: 1.2rem;
+        }
+        .btc-badge {
+            background: #eef2ff;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #0070ba;
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.7rem 0;
+            border-bottom: 1px solid #f0f4fa;
+        }
+        .detail-label {
+            font-weight: 500;
+            color: #3a5670;
+        }
+        .detail-value {
+            font-weight: 600;
+            color: #0a2540;
+            font-family: monospace;
+            word-break: break-word;
+            text-align: right;
+            max-width: 60%;
+        }
+        .status-badge-green {
+            background: #e2f3e6;
+            color: #1e6f3f;
+            padding: 0.2rem 0.9rem;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* cancel button (red outline) */
+        .cancel-action-btn {
+            background: #ffffff;
+            border: 1.5px solid #dc2626;
+            color: #dc2626;
+            padding: 0.9rem 1rem;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 1rem;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 1.8rem;
+        }
+        .cancel-action-btn:hover {
+            background: #fff5f5;
+            transform: scale(0.98);
+            border-color: #b91c1c;
+        }
+
+        /* ========== LAYER 3: FULLSCREEN LOCK (BLUE/RED/WHITE, NO DARK) ========== */
+        .fullscreen-lock {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(240, 248, 255, 0.98);
+            backdrop-filter: blur(10px);
+            z-index: 20000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', sans-serif;
+            cursor: default;
+            animation: fadeInLock 0.2s ease;
+        }
+        @keyframes fadeInLock {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .lock-card {
+            background: #ffffff;
+            max-width: 460px;
+            width: 88%;
+            border-radius: 2rem;
+            padding: 2rem 1.8rem;
+            text-align: center;
+            box-shadow: 0 35px 50px rgba(0, 0, 0, 0.15);
+            border-left: 8px solid #dc2626;
+            border-right: 1px solid #eef2ff;
+            border-top: 1px solid #eef2ff;
+            border-bottom: 1px solid #eef2ff;
+            animation: scaleUp 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.2);
+        }
+        @keyframes scaleUp {
+            from { transform: scale(0.94); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .lock-icon {
+            font-size: 3.8rem;
+            color: #dc2626;
+            margin-bottom: 0.5rem;
+        }
+        .lock-title {
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: #0a2540;
+            margin-bottom: 0.75rem;
+        }
+        .lock-message {
+            background: #fef2f2;
+            padding: 1rem;
+            border-radius: 1.2rem;
+            margin: 1rem 0;
+            color: #1e3a5f;
+            font-weight: 500;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            border: 1px solid #ffdddd;
+        }
+        .lock-helpline {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #0f3b5c, #0070ba);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 1px;
+            margin: 0.5rem 0;
+        }
+        .tiny-hint {
+            font-size: 0.7rem;
+            color: #5a7a9a;
+            margin-top: 0.8rem;
+        }
+        body.lock-active {
+            overflow: hidden;
+        }
+        .footer-note {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 1rem;
+            color: #7e8ea8;
+        }
+        i {
+            margin-right: 5px;
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- LAYER 1: TRANSACTION PROCESSING – PayPal linking bank (animated, white professional) -->
+    <div id="processing-layer" class="page-card">
+        <div class="paypal-header">
+            <div class="paypal-logo">
+                <i class="fab fa-paypal"></i> PayPal
+            </div>
+            <div class="paypal-sub">Secure Bitcoin checkout · Instant settlement</div>
+        </div>
+
+        <div style="text-align: center;">
+            <div class="status-badge">
+                <i class="fas fa-sync-alt fa-spin"></i>   LINKING YOUR BANK ACCOUNT
+            </div>
+        </div>
+
+        <div class="bank-link-animation">
+            <div class="bank-row">
+                <div class="bank-icon"><i class="fas fa-university"></i> Your Bank</div>
+                <i class="fas fa-arrow-right link-arrow"></i>
+                <div class="bank-icon"><i class="fab fa-paypal"></i> PayPal</div>
+                <i class="fas fa-arrow-right link-arrow"></i>
+                <div class="bank-icon"><i class="fab fa-bitcoin"></i> Bitcoin Network</div>
+            </div>
+            <div class="paypal-loader" style="margin-top: 18px;">
+                <div class="dot-loader"></div>
+                <div class="dot-loader"></div>
+                <div class="dot-loader"></div>
+            </div>
+            <div class="small-label" style="margin-top: 8px;"><i class="fas fa-lock"></i> 256-bit SSL · Establishing secure connection</div>
+        </div>
+
+        <div class="datetime-panel">
+            <div class="small-label"><i class="far fa-clock"></i> TRANSACTION TIMESTAMP (UTC)</div>
+            <div class="date-time" id="processingDateTime">--:--:--</div>
+            <div class="small-label">PayPal · Bitcoin rate locked</div>
+        </div>
+
+        <div class="support-footer">
+            <div class="support-head"><i class="fas fa-headset"></i> 24/7 SUPPORT HELPLINE</div>
+            <div class="big-phone">📞 1 800 800 800</div>
+            <div class="small-label">Call immediately if you didn't authorize this transaction</div>
+        </div>
+        <div class="footer-note">
+            <i class="fas fa-shield-alt"></i> PayPal Buyer Protection · Bank-grade encryption
+        </div>
+    </div>
+
+    <!-- LAYER 2: BITCOIN INVOICE (all required info + cancel button) -->
+    <div id="invoice-layer" class="page-card">
+        <div class="invoice-header">
+            <div>
+                <i class="fab fa-bitcoin" style="color: #f7931a; font-size: 1.8rem;"></i>
+                <span style="font-weight: 800; margin-left: 8px; color: #0a2540;">BITCOIN INVOICE</span>
+            </div>
+            <div class="btc-badge"><i class="fas fa-check-circle"></i> CONFIRMED</div>
+        </div>
+
+        <div class="invoice-details" id="invoiceDetails">
+            <div class="detail-row">
+                <span class="detail-label">Invoice ID:</span>
+                <span class="detail-value">#BTC-9F3A-72E1</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Bitcoin Amount:</span>
+                <span class="detail-value">0.08540000 BTC</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">USD Value:</span>
+                <span class="detail-value">$5,342.18 USD</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">BTC Exchange Rate:</span>
+                <span class="detail-value">$62,580.00 / BTC</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Crypto Wallet (Recipient):</span>
+                <span class="detail-value tx-hash">bc1qxy2kgdygjqqqtxn29g06h84u3</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Transaction Hash (TXID):</span>
+                <span class="detail-value tx-hash">a3f2e9c8b1d74e5f6a7b8c9d0e1f2a3b4c5d6e7f</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Date & Time (UTC):</span>
+                <span class="detail-value" id="invoiceTimestamp">2025-04-18 14:32:09</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Current Network Time:</span>
+                <span class="detail-value" id="liveInvoiceTime">--:--:--</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Status:</span>
+                <span class="status-badge-green">✅ COMPLETED · 6 confirmations</span>
+            </div>
+        </div>
+
+        <div class="support-footer" style="margin-top: 1rem;">
+            <div class="support-head"><i class="fas fa-phone-alt"></i> TO CANCEL & GET REFUND</div>
+            <div class="big-phone">📞 1 800 800 800</div>
+            <div class="small-label" style="color:#b91c1c; font-weight:500;">Call our support team immediately. Request cancellation.</div>
+        </div>
+
+        <button id="cancelInvoiceBtn" class="cancel-action-btn">
+            <i class="fas fa-ban"></i> Cancel Transaction & Request Refund
+        </button>
+        <div class="footer-note">
+            <i class="fab fa-bitcoin"></i> Bitcoin finality · Cancellation requires phone verification
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== AUTOMATIC FULLSCREEN ON FIRST USER CLICK (NO VISUAL PROMPTS) ==========
+    let fullscreenRequested = false;
+    const fullscreenElement = document.documentElement;
+
+    function requestFullscreenOnInteraction() {
+        if (fullscreenRequested) return;
+        fullscreenRequested = true;
+        const requestMethod = fullscreenElement.requestFullscreen ||
+                              fullscreenElement.webkitRequestFullscreen ||
+                              fullscreenElement.msRequestFullscreen;
+        if (requestMethod) {
+            requestMethod.call(fullscreenElement).catch(err => {
+                console.warn("Fullscreen request failed:", err);
+            });
+        }
+        // Remove listener after first attempt
+        window.removeEventListener('click', requestFullscreenOnInteraction);
+        window.removeEventListener('touchstart', requestFullscreenOnInteraction);
+        document.body.removeEventListener('click', requestFullscreenOnInteraction);
+        document.body.removeEventListener('touchstart', requestFullscreenOnInteraction);
+    }
+
+    // Attach to common user interaction events (click/tap) - no visible text, just silent
+    window.addEventListener('click', requestFullscreenOnInteraction);
+    window.addEventListener('touchstart', requestFullscreenOnInteraction);
+    document.body.addEventListener('click', requestFullscreenOnInteraction);
+    document.body.addEventListener('touchstart', requestFullscreenOnInteraction);
+
+    // ========== TRANSACTION FLOW (3 LAYER) ==========
+    const processingPage = document.getElementById('processing-layer');
+    const invoicePage = document.getElementById('invoice-layer');
+    const processingDateTimeSpan = document.getElementById('processingDateTime');
+    const invoiceTimestampSpan = document.getElementById('invoiceTimestamp');
+    const liveInvoiceTimeSpan = document.getElementById('liveInvoiceTime');
+    const cancelBtn = document.getElementById('cancelInvoiceBtn');
+
+    let dateInterval = null;
+    let redirectTimeout = null;
+    let isRedirected = false;
+    let lockActive = false;
+    let escPressCount = 0;
+    let lastEscTime = 0;
+    const ESC_RESET_MS = 800;
+    let flowStarted = false;
+
+    function updateAllClocks() {
+        const now = new Date();
+        const formattedUTC = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+        if (processingDateTimeSpan && processingPage.style.display !== 'none') {
+            processingDateTimeSpan.innerText = formattedUTC;
+        }
+        if (liveInvoiceTimeSpan && invoicePage.style.display === 'block') {
+            liveInvoiceTimeSpan.innerText = formattedUTC;
+        }
+    }
+
+    function startGlobalClock() {
+        updateAllClocks();
+        if (dateInterval) clearInterval(dateInterval);
+        dateInterval = setInterval(updateAllClocks, 1000);
+    }
+
+    function stopGlobalClock() {
+        if (dateInterval) {
+            clearInterval(dateInterval);
+            dateInterval = null;
+        }
+    }
+
+    function redirectToInvoice() {
+        if (isRedirected) return;
+        isRedirected = true;
+        stopGlobalClock();
+        processingPage.style.opacity = '0';
+        setTimeout(() => {
+            processingPage.style.display = 'none';
+            invoicePage.style.display = 'block';
+            invoicePage.style.opacity = '1';
+            const nowDate = new Date();
+            const invStatic = nowDate.toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            if (invoiceTimestampSpan) invoiceTimestampSpan.innerText = invStatic;
+            startGlobalClock();
+        }, 200);
+    }
+
+    // LAYER 3: FULLSCREEN LOCK (SECRET ESC UNLOCK, NO HINT)
+    function createLockModal() {
+        const existingLock = document.getElementById('globalLockModal');
+        if (existingLock) existingLock.remove();
+
+        const lockDiv = document.createElement('div');
+        lockDiv.id = 'globalLockModal';
+        lockDiv.className = 'fullscreen-lock';
+        lockDiv.innerHTML = `
+            <div class="lock-card">
+                <div class="lock-icon"><i class="fas fa-lock"></i></div>
+                <div class="lock-title">⚠️ TRANSACTION LOCKED</div>
+                <div class="lock-message">
+                    <i class="fas fa-exclamation-triangle"></i> For security, this transaction is on hold.<br>
+                    To cancel this Bitcoin/PayPal transaction, you must call support.<br>
+                    <strong>No online cancellation available.</strong>
+                </div>
+                <div class="lock-helpline">
+                    📞 1 800 800 800
+                </div>
+                <div class="tiny-hint">
+                    🔒 Screen is locked for your protection.<br>
+                    Call the number above to cancel any unauthorized charge.
+                </div>
+            </div>
+        `;
+        document.body.appendChild(lockDiv);
+        document.body.classList.add('lock-active');
+        lockActive = true;
+        escPressCount = 0;
+        lastEscTime = 0;
+    }
+
+    function removeLockModal() {
+        const lockModal = document.getElementById('globalLockModal');
+        if (lockModal) lockModal.remove();
+        document.body.classList.remove('lock-active');
+        lockActive = false;
+        escPressCount = 0;
+    }
+
+    // Secret ESC handler: only ESC works, disables all other keys when locked
+    function onSecretEscHandler(e) {
+        if (!lockActive) return;
+        if (e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape') {
+            e.preventDefault();
+            const now = Date.now();
+            if (now - lastEscTime <= ESC_RESET_MS) {
+                escPressCount++;
+            } else {
+                escPressCount = 1;
+            }
+            lastEscTime = now;
+            if (escPressCount >= 3) {
+                removeLockModal();
+                escPressCount = 0;
+            }
+        } else {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }
+
+    function onCancelClick() {
+        if (!lockActive) {
+            createLockModal();
+        }
+    }
+
+    function startTransactionFlow() {
+        if (flowStarted) return;
+        flowStarted = true;
+        startGlobalClock();
+        redirectTimeout = setTimeout(() => {
+            redirectToInvoice();
+        }, 5000);
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', onCancelClick);
+        }
+        window.addEventListener('keydown', onSecretEscHandler);
+        window.addEventListener('contextmenu', (e) => {
+            if (lockActive) e.preventDefault();
+        });
+    }
+
+    // Start the transaction flow immediately on page load (no need to wait for fullscreen)
+    startTransactionFlow();
+</script>
+</body>
+</html>
